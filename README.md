@@ -87,3 +87,8 @@ V repozitáři na GitHubu: **Settings → Pages → Build and deployment → Sou
 - Členy zakládat a resetovat hesla může jen správce (`is_admin`), přes edge funkci.
 - Na přihlašovací obrazovce jsou vidět křestní jména členů (aby šlo kliknout na svoje jméno).
   Vidí je každý, kdo zná adresu stránky.
+
+## Vydání nové verze
+
+Při každé změně `app.js` nebo `config.js` změň v `index.html` číslo za `?v=` (třeba na zkratku
+posledního commitu). Prohlížeče si pak nový kód načtou hned a nepoužijí starý z paměti.
