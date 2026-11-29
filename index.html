@@ -86,6 +86,26 @@ nav .group-label:first-child{margin-top:0}
 .status.group{background:var(--peach)}
 .group-note{font-size:13px;color:var(--muted);margin-top:6px}
 .admin-row{display:flex;align-items:center;gap:10px}
+/* password eye */
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{padding-right:44px !important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;display:grid;place-items:center}
+.pw-eye:hover{color:var(--ink);background:#F4EFE9}
+/* occasion multi-pick */
+.occ-pick{display:flex;flex-wrap:wrap;gap:8px}
+label.pick{display:inline-flex;font-weight:400;cursor:pointer}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick span{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13.5px;background:var(--surface)}
+.pick input:checked + span{background:var(--pink);border-color:var(--accent)}
+.pick input:focus-visible + span{outline:2px solid var(--accent)}
+legend .opt{font-weight:400}
+/* occasion editing */
+.occ-edit{display:grid;gap:8px}
+.occ-row{display:grid;grid-template-columns:72px 1fr auto;gap:8px;align-items:center}
+.occ-row select{padding-right:28px;background-position:right 8px center}
+.occ-count{font-size:13px;color:var(--muted);white-space:nowrap;min-width:70px;text-align:right}
+label.occ-del{display:flex;align-items:center;gap:6px;font-weight:400;font-size:13.5px;color:var(--muted);white-space:nowrap;min-width:70px;cursor:pointer}
+.note a{word-break:break-all}
 .admin-row > span:not(.av){flex:1;font-weight:500}
 code{background:#F4EFE9;border-radius:6px;padding:1px 6px;font-size:13px}
 .card-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}

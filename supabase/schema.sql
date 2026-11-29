@@ -38,7 +38,7 @@ create table public.occasions (
 create table public.items (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
-  occasion_id uuid references public.occasions(id) on delete set null,
+  occasion_ids uuid[] not null default '{}' check (cardinality(occasion_ids) <= 20),
   title       text not null check (length(title) between 1 and 200),
   url         text check (url is null or (url ~* '^https?://' and length(url) <= 2000)),
   price       integer check (price is null or price between 0 and 10000000),
@@ -47,6 +47,7 @@ create table public.items (
   created_at  timestamptz not null default now()
 );
 create index items_owner_idx on public.items(owner_id);
+create index items_occasion_ids_idx on public.items using gin (occasion_ids);
 
 -- A claim = "someone is buying this". One claim per item at most.
 create table public.claims (
@@ -84,16 +85,16 @@ $$;
 create policy "family reads profiles" on public.profiles
   for select to authenticated using (true);
 
--- occasions: everyone sees and adds; creator or admin can edit/delete
+-- occasions: everyone sees, adds and renames; delete only when no wish uses it
 create policy "family reads occasions" on public.occasions
   for select to authenticated using (true);
 create policy "family adds occasions" on public.occasions
   for insert to authenticated with check (created_by = auth.uid());
-create policy "creator edits occasion" on public.occasions
-  for update to authenticated using (created_by = auth.uid() or public.is_admin())
-  with check (created_by = auth.uid() or public.is_admin());
-create policy "creator deletes occasion" on public.occasions
-  for delete to authenticated using (created_by = auth.uid() or public.is_admin());
+create policy "family edits occasions" on public.occasions
+  for update to authenticated using (true) with check (true);
+create policy "family deletes empty occasions" on public.occasions
+  for delete to authenticated
+  using (not exists (select 1 from public.items i where occasions.id = any (i.occasion_ids)));
 
 -- items: everyone sees all wishes; only the owner manages their own
 create policy "family reads items" on public.items
@@ -209,6 +210,16 @@ returns void language sql security definer set search_path = public as $$
   update profiles set must_change_password = false where id = auth.uid();
 $$;
 
+-- Change my own display name (the name shown on the login screen).
+create or replace function public.update_my_name(p_name text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  p_name := btrim(p_name);
+  if length(p_name) not between 1 and 40 then raise exception 'invalid_name'; end if;
+  update profiles set name = p_name where id = auth.uid();
+end $$;
+
 -- Only signed-in users may call the RPCs (login_names is also for anon).
 revoke execute on all functions in schema public from public, anon;
 grant  execute on function public.login_names()            to anon, authenticated;
@@ -219,6 +230,7 @@ grant  execute on function public.join_group(uuid)         to authenticated;
 grant  execute on function public.leave_claim(uuid)        to authenticated;
 grant  execute on function public.mark_bought(uuid)        to authenticated;
 grant  execute on function public.password_changed()       to authenticated;
+grant  execute on function public.update_my_name(text)      to authenticated;
 
 -- ---------- starter data --------------------------------------------------
 

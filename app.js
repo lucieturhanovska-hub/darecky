@@ -19,7 +19,14 @@ let busy = false;
 
 const member = id => S.profiles.find(p => p.id === id);
 const avatar = (m, cls = '') => `<span class="av ${cls}" style="background:var(--${esc(m?.color || 'pink')})">${esc((m?.name || '?')[0])}</span>`;
-const inOcc = i => view.occ === 'all' || i.occasion_id === view.occ;
+const occIds = i => i.occasion_ids || [];
+const inOcc = i => view.occ === 'all' || occIds(i).includes(view.occ);
+const itemsInOcc = id => S.items.filter(i => occIds(i).includes(id)).length;
+// escape note text and turn http(s) links into clickable links
+const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, raw => {
+  const m = raw.match(/^(.*?)([.,;:!?)\]]*)$/);             // keep trailing punctuation outside the link
+  return `<a href="${m[1]}" target="_blank" rel="noopener noreferrer">${m[1]}</a>${m[2]}`;
+});
 const prio = n => `<span class="prio" title="${PRIO[n-1]}">${'♥'.repeat(n)}${'♡'.repeat(3-n)}</span>`;
 const claimOf = i => S.claims.get(i.id);
 const share = i => {
@@ -116,6 +123,7 @@ function renderLogin() {
     <button class="primary" style="width:100%;padding:12px">Přihlásit se</button>
   </form>`;
   const f = $('#loginForm');
+  addEyes(f);
   f.onchange = e => { if (e.target.name === 'who') loginPick = e.target.value; };
   f.onsubmit = async e => {
     e.preventDefault();
@@ -163,12 +171,13 @@ function renderOcc() {
   $('#occ').innerHTML =
     `<button class="chip ${view.occ === 'all' ? 'active' : ''}" data-a="occ" data-id="all">Vše</button>` +
     S.occasions.map(o => `<button class="chip ${view.occ === o.id ? 'active' : ''}" data-a="occ" data-id="${o.id}">${esc(o.emoji)} ${esc(o.name)}</button>`).join('') +
-    `<button class="chip add" data-a="new-occ">+ Příležitost</button>`;
+    `<button class="chip add" data-a="new-occ">+ Příležitost</button>` +
+    (S.occasions.length ? `<button class="chip add" data-a="edit-occ" title="Upravit příležitosti">✎ Upravit</button>` : '');
 }
 
 function card(i, opts = {}) {
   const me = S.me.id, own = i.owner_id === me, c = claimOf(i);
-  const occ = S.occasions.find(o => o.id === i.occasion_id);
+  const tags = S.occasions.filter(o => occIds(i).includes(o.id) && !(opts.hideOcc && o.id === view.occ));
   const url = safeUrl(i.url);
   let status = '', actions = '';
   if (own) {
@@ -197,9 +206,9 @@ function card(i, opts = {}) {
   return `<article class="card ${taken ? 'taken' : ''}">
     <div class="card-main">
       <div class="card-top"><h3>${esc(i.title)}</h3>${prio(i.prio)}</div>
-      ${i.note ? `<p class="note">${esc(i.note)}</p>` : ''}
+      ${i.note ? `<p class="note">${linkify(i.note)}</p>` : ''}
       <div class="meta">
-        ${opts.hideOcc || !occ ? '' : `<span class="tag">${esc(occ.emoji)} ${esc(occ.name)}</span>`}
+        ${tags.map(o => `<span class="tag">${esc(o.emoji)} ${esc(o.name)}</span>`).join('')}
         ${i.price ? `<span class="price">${fmt(i.price)}</span>` : ''}
         ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Odkaz ↗</a>` : ''}
       </div>
@@ -240,6 +249,7 @@ function dlg(body, label, onOk, { cancel = 'Zrušit' } = {}) {
   const d = $('#dlg');
   d.innerHTML = `<form>${body}<p class="form-err" hidden></p><div class="dlg-actions">${cancel ? `<button type="button" class="ghost" data-close>${cancel}</button>` : ''}<button class="primary">${label}</button></div></form>`;
   const f = d.querySelector('form'), err = f.querySelector('.form-err'), ok = f.querySelector('button.primary');
+  addEyes(f);
   f.onsubmit = async e => {
     e.preventDefault();
     ok.disabled = true; err.hidden = true;
@@ -255,6 +265,25 @@ function dlg(body, label, onOk, { cancel = 'Zrušit' } = {}) {
   d.showModal();
 }
 
+// add a show/hide "eye" button to every password field inside root
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function addEyes(root) {
+  root.querySelectorAll('input[type=password]').forEach(inp => {
+    const wrap = document.createElement('span'); wrap.className = 'pw-wrap';
+    inp.replaceWith(wrap); wrap.append(inp);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pw-eye'; b.innerHTML = EYE; b.setAttribute('aria-label', 'Zobrazit heslo');
+    b.onclick = () => {
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.innerHTML = show ? EYE_OFF : EYE;
+      b.setAttribute('aria-label', show ? 'Skrýt heslo' : 'Zobrazit heslo');
+    };
+    wrap.append(b);
+  });
+}
+
 function toast(text) {
   const t = $('#toast'); t.textContent = text; t.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200);
@@ -262,14 +291,14 @@ function toast(text) {
 
 function openItem(id) {
   const i = id ? S.items.find(x => x.id === id)
-               : { title: '', url: '', price: '', prio: 2, note: '', occasion_id: view.occ !== 'all' ? view.occ : S.occasions[0]?.id };
+               : { title: '', url: '', price: '', prio: 2, note: '', occasion_ids: view.occ !== 'all' ? [view.occ] : [] };
   dlg(`<h2>${id ? 'Upravit přání' : 'Nové přání'}</h2>
     <label>Co si přeješ<input name="title" required maxlength="200" value="${esc(i.title)}" placeholder="např. Teplé ponožky"></label>
     <label><span>Odkaz <span class="opt">· nepovinné</span></span><input name="url" type="url" maxlength="2000" value="${esc(i.url)}" placeholder="https://"></label>
-    <div class="row">
-      <label><span>Cena <span class="opt">· Kč, cca</span></span><input name="price" type="number" min="0" step="1" value="${esc(i.price)}"></label>
-      <label>Příležitost<select name="occ"><option value="">— žádná —</option>${S.occasions.map(o => `<option value="${o.id}" ${o.id === i.occasion_id ? 'selected' : ''}>${esc(o.emoji)} ${esc(o.name)}</option>`).join('')}</select></label>
-    </div>
+    <label><span>Cena <span class="opt">· Kč, cca</span></span><input name="price" type="number" min="0" step="1" value="${esc(i.price)}"></label>
+    <fieldset><legend>Příležitost <span class="opt">· můžeš vybrat víc</span></legend>
+      <div class="occ-pick">${S.occasions.map(o => `<label class="pick"><input type="checkbox" name="occ" value="${o.id}" ${occIds(i).includes(o.id) ? 'checked' : ''}><span>${esc(o.emoji)} ${esc(o.name)}</span></label>`).join('') || '<span class="muted">Zatím žádné příležitosti.</span>'}</div>
+    </fieldset>
     <fieldset class="prio-pick"><legend>Jak moc to chceš</legend>
       ${[1,2,3].map(n => `<label class="choice"><input type="radio" name="prio" value="${n}" ${+i.prio === n ? 'checked' : ''}>${prio(n)}<small>${PRIO[n-1]}</small></label>`).join('')}
     </fieldset>
@@ -282,7 +311,7 @@ function openItem(id) {
         title: fd.get('title').trim(),
         url: url || null,
         price: fd.get('price') === '' ? null : Math.round(+fd.get('price')),
-        occasion_id: fd.get('occ') || null,
+        occasion_ids: fd.getAll('occ'),
         prio: +fd.get('prio'),
         note: fd.get('note').trim() || null,
       };
@@ -317,10 +346,38 @@ function openOccasion() {
     });
 }
 
+function openOccasionsEdit() {
+  dlg(`<h2>Upravit příležitosti</h2>
+    <p class="muted">Smazat jde jen příležitost, ve které není žádné přání.</p>
+    <div class="occ-edit">${S.occasions.map(o => {
+      const n = itemsInOcc(o.id);
+      return `<div class="occ-row">
+        <select name="emoji-${o.id}" aria-label="Ikonka">${[...new Set([o.emoji, ...EMOJIS])].map(e => `<option ${e === o.emoji ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>
+        <input name="name-${o.id}" required maxlength="80" value="${esc(o.name)}" aria-label="Název">
+        ${n ? `<span class="occ-count">${n} přání</span>`
+            : `<label class="occ-del"><input type="checkbox" name="del" value="${o.id}"> Smazat</label>`}
+      </div>`;
+    }).join('')}</div>`,
+    'Uložit',
+    async fd => {
+      const del = new Set(fd.getAll('del'));
+      for (const o of S.occasions) {
+        if (del.has(o.id)) {
+          const gone = await call(sb.from('occasions').delete().eq('id', o.id).select('id'));
+          if (!gone.length) return `„${o.name}“ nejde smazat — mezitím do ní někdo přidal přání.`;
+          if (view.occ === o.id) view.occ = 'all';
+          continue;
+        }
+        const name = fd.get(`name-${o.id}`).trim(), emoji = fd.get(`emoji-${o.id}`);
+        if (name !== o.name || emoji !== o.emoji) await call(sb.from('occasions').update({ name, emoji }).eq('id', o.id));
+      }
+    });
+}
+
 /* ---------- passwords & members ---------- */
-const PW_FIELDS = `
-    <label>Nové heslo <input name="pw1" type="password" required minlength="6" autocomplete="new-password"></label>
-    <label>Nové heslo ještě jednou <input name="pw2" type="password" required minlength="6" autocomplete="new-password"></label>
+const pwFields = (req = true) => `
+    <label>Nové heslo <input name="pw1" type="password" ${req ? 'required' : ''} minlength="6" autocomplete="new-password"></label>
+    <label>Nové heslo ještě jednou <input name="pw2" type="password" ${req ? 'required' : ''} minlength="6" autocomplete="new-password"></label>
     <p class="muted" style="font-size:13px">Aspoň 6 znaků. Heslo znáš jen ty — ani správce ho neuvidí.</p>`;
 
 async function setOwnPassword(fd) {
@@ -334,7 +391,7 @@ async function setOwnPassword(fd) {
 function forcePassword() {
   dlg(`<h2>Vítej, ${esc(S.me.name)}! 👋</h2>
     <p class="muted">Přihlásil/a ses dočasným heslem, které ti někdo předal. Nastav si teď vlastní, ať ho víš jen ty.</p>
-    ${PW_FIELDS}`,
+    ${pwFields()}`,
     'Nastavit heslo',
     async fd => { const e = await setOwnPassword(fd); if (e) return e; toast('Heslo nastaveno ✓'); },
     { cancel: null });
@@ -346,17 +403,26 @@ function openProfile() {
     <h3 style="font-size:16px;margin-top:10px">Správa rodiny</h3>
     <p class="muted" style="font-size:13px">Když někdo zapomene heslo, nastav mu nové dočasné. Při dalším přihlášení si ho změní.</p>
     <div class="list">${others.map(p => `<div class="admin-row">${avatar(p)}<span>${esc(p.name)}</span><button type="button" class="ghost sm" data-a="reset-pw" data-id="${p.id}">Nové heslo</button></div>`).join('')}</div>` : '';
-  dlg(`<div class="head-l">${avatar(S.me, 'lg')}<div><h2>${esc(S.me.name)}</h2><div class="muted">Můj profil · přihlašovací jméno: ${esc(S.me.username)}</div></div></div>
-    <h3 style="font-size:16px;margin-top:6px">Změnit heslo</h3>
-    <label>Současné heslo <input name="old" type="password" required autocomplete="current-password"></label>
-    ${PW_FIELDS}${adminPart}`,
-    'Uložit heslo',
+  dlg(`<div class="head-l">${avatar(S.me, 'lg')}<div><h2>Můj profil</h2></div></div>
+    <label><span>Jméno <span class="opt">· pod tímhle jménem se přihlašuješ a vidí tě ostatní</span></span><input name="name" required maxlength="40" value="${esc(S.me.name)}"></label>
+    <h3 style="font-size:16px;margin-top:6px">Změnit heslo <span class="opt" style="font-family:Inter,sans-serif;font-size:13px;font-weight:400">· nech prázdné, pokud heslo měnit nechceš</span></h3>
+    <label>Současné heslo <input name="old" type="password" autocomplete="current-password"></label>
+    ${pwFields(false)}${adminPart}`,
+    'Uložit',
     async fd => {
-      // confirm the current password before changing it
-      const { error } = await sb.auth.signInWithPassword({ email: emailFor(S.me.username), password: fd.get('old') });
-      if (error) return 'Současné heslo nesedí.';
-      const e = await setOwnPassword(fd); if (e) return e;
-      toast('Heslo bylo změněno ✓');
+      const name = fd.get('name').trim();
+      const wantsPw = fd.get('old') || fd.get('pw1') || fd.get('pw2');
+      if (wantsPw) {
+        if (!fd.get('old')) return 'Pro změnu hesla vyplň i současné heslo.';
+        if (fd.get('pw1').length < 6) return 'Nové heslo musí mít aspoň 6 znaků.';
+        // confirm the current password before changing it
+        const { error } = await sb.auth.signInWithPassword({ email: emailFor(S.me.username), password: fd.get('old') });
+        if (error) return 'Současné heslo nesedí.';
+        const e = await setOwnPassword(fd); if (e) return e;
+      }
+      if (name !== S.me.name) await call(sb.rpc('update_my_name', { p_name: name }));
+      if (!wantsPw && name === S.me.name) return;
+      toast(wantsPw ? 'Uloženo, heslo změněno ✓' : 'Jméno uloženo ✓');
     });
 }
 
@@ -409,6 +475,7 @@ document.addEventListener('click', e => {
     case 'edit': return openItem(id);
     case 'claim': return openClaim(id);
     case 'new-occ': return openOccasion();
+    case 'edit-occ': return openOccasionsEdit();
     case 'add-member': return openMember();
     case 'profile': return openProfile();
     case 'reset-pw': $('#dlg').close(); return openResetPassword(id);
