@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dárečky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF8F4; --surface:#FFFFFF; --ink:#36343F; --muted:#8C8898; --line:#EEE8E1;
+  --pink:#F7D9E0; --mint:#D4EEE2; --lav:#E4DEF7; --peach:#FCE4D0; --sky:#D7E8F7; --butter:#FAF0C8;
+  --accent:#D99AAE; --accent-strong:#B86F88; --ok:#5E9C80; --radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent-strong)}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-bottom:1px solid var(--line);background:rgba(251,248,244,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-size:22px;font-weight:600}
+.logo-mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--pink),var(--lav));display:grid;place-items:center;font-size:15px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.who{color:var(--ink);font-size:14px;font-weight:500;gap:10px}
+.who .av{width:28px;height:28px;font-size:12px}
+.profile-btn{display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;padding:4px 10px 4px 4px;border-radius:999px;font-weight:500}
+.profile-btn:hover{background:#F4EFE9}
+.form-err{margin:0;background:var(--pink);color:#7A3A4F;border-radius:10px;padding:8px 12px;font-size:13.5px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* login */
+#login{display:none}
+body.logged-out header,body.logged-out .wrap{display:none}
+body.logged-out #login{display:grid;place-items:center;min-height:100vh;padding:24px 16px}
+.login-box{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:32px 28px;width:min(420px,100%);display:grid;gap:16px;box-shadow:0 10px 40px rgba(54,52,63,.06)}
+.login-box .logo{font-size:26px}
+.login-box p{margin:-8px 0 0}
+.login-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.choice.login-person{align-items:center;padding:10px 12px;font-weight:500;line-height:1}
+.login-person input{position:absolute;opacity:0}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:240px 1fr;gap:32px;max-width:1080px;margin:0 auto;padding:28px}
+nav .group-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:20px 10px 8px}
+nav .group-label:first-child{margin-top:0}
+.person{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;background:none;border-radius:12px;cursor:pointer;text-align:left}
+.person:hover{background:#F4EFE9}
+.person.active{background:var(--surface);box-shadow:0 1px 3px rgba(60,50,70,.06)}
+.person .name{flex:1;font-weight:500}
+.person .count{font-size:12px;color:var(--muted)}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--ink);flex:none}
+.av.lg{width:44px;height:44px;font-size:17px}
+
+/* occasions */
+.occ{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13.5px}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.add{border-style:dashed;color:var(--muted);background:none}
+
+/* main */
+.head{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.head-l{display:flex;align-items:center;gap:14px}
+.head h1{font-size:28px}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+.hint{background:var(--butter);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:18px;display:flex;gap:8px}
+
+.list{display:grid;gap:12px}
+.card{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:opacity .2s}
+.card.taken{background:#F7F4F0;border-style:dashed}
+.card.taken .card-main>*:not(.status){opacity:.55}
+.card-main{flex:1;min-width:0}
+.card-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h3{font-size:17px;font-weight:500}
+.prio{color:var(--accent);font-size:13px;letter-spacing:1px}
+.note{margin:4px 0 0;color:var(--muted);font-size:14px}
+.meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13.5px;color:var(--muted)}
+.tag{background:#F4EFE9;border-radius:999px;padding:2px 10px;color:var(--ink);word-spacing:2px}
+.price{color:var(--ink);font-weight:500}
+.status{margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border-radius:10px;padding:5px 10px}
+.status.taken{background:var(--lav)}
+.status.me{background:var(--mint)}
+.status.group{background:var(--peach)}
+.group-note{font-size:13px;color:var(--muted);margin-top:6px}
+.card-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
+
+button.primary{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:500}
+button.primary:hover{background:#4A4756}
+button.soft{background:var(--pink);border:0;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:500}
+button.soft:hover{background:#F2C9D3}
+button.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+button.ghost:hover{background:#F4EFE9}
+button.sm{padding:6px 14px;font-size:13.5px}
+
+.empty{text-align:center;padding:48px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+.empty .big{font-size:30px;margin-bottom:6px}
+
+.group{margin-bottom:26px}
+.group-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.group-h h2{font-size:18px}
+.total{margin-top:8px;text-align:right;color:var(--muted)}
+
+/* dialog */
+dialog{border:0;border-radius:22px;padding:0;max-height:calc(100vh - 32px);width:min(480px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(54,52,63,.18);color:var(--ink)}
+dialog::backdrop{background:rgba(54,52,63,.25);backdrop-filter:blur(2px)}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog h2{font-size:22px}
+dialog p{margin:0}
+label{display:grid;gap:5px;font-size:13.5px;font-weight:500}
+.opt{color:var(--muted);font-weight:400}
+input:not([type=radio]),select,textarea{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#FDFCFA;width:100%;height:42px;margin:0}
+textarea{height:auto;padding:9px 12px;resize:vertical;display:block}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238C8898' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+legend{font-size:13.5px;font-weight:500;margin-bottom:6px;padding:0}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;font-weight:400}
+.choice:has(input:checked){border-color:var(--accent);background:#FDF5F7}
+.choice b{font-weight:600;display:block}
+.choice small{color:var(--muted)}
+.prio-pick{grid-template-columns:repeat(3,1fr)}
+.prio-pick .choice{flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 6px}
+.prio-pick input{position:absolute;opacity:0}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.muted{color:var(--muted);font-size:14px}
+
+@media (max-width:520px){ .row{grid-template-columns:1fr} }
+@media (max-width:760px){
+  header{padding:14px 16px}
+  .profile-btn > span:not(.av){display:none}
+  .wrap{grid-template-columns:1fr;padding:16px;gap:8px}
+  nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  nav .group-label{display:none}
+  .person{width:auto;flex:none;padding:6px 12px 6px 6px;background:var(--surface);border:1px solid var(--line)}
+  .person.active{border-color:var(--ink)}
+  .person .count{display:none}
+  .card{flex-direction:column}
+  .card-actions{flex-direction:row;width:100%}
+  .card-actions button{flex:1}
+  .head h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-mark">🎁</div>Dárečky</div>
+  <div class="who" id="who"></div>
+</header>
+<div id="login"></div>
+<div class="wrap">
+  <nav id="people"></nav>
+  <main>
+    <div id="mainHead"></div>
+    <div class="occ" id="occ"></div>
+    <div id="content"></div>
+  </main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const KEY = 'darecky-proto-v3';
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => new Intl.NumberFormat('cs-CZ').format(n) + ' Kč';
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : '';
+const PRIO = ['Hodilo by se', 'Udělá radost', 'Moc si přeju'];
+const COLORS = ['pink','mint','sky','peach','lav','butter'];
+
+function seed() {
+  const it = (owner, occ, title, price, prio, note = '', url = '', claim = null) =>
+    ({ id: uid(), owner, occ, title, price, prio, note, url, claim, created: Date.now() });
+  return {
+    me: null,
+    members: [
+      { id: 'lucie', name: 'Lucie',   color: 'pink',  tempPw: true },
+      { id: 'mama',  name: 'Máma',    color: 'mint',  tempPw: true },
+      { id: 'tata',  name: 'Táta',    color: 'sky',   tempPw: true },
+      { id: 'ondra', name: 'Ondra',   color: 'peach', tempPw: true },
+      { id: 'babi',  name: 'Babička', color: 'lav',   tempPw: true },
+    ],
+    occasions: [
+      { id: 'xmas', name: 'Vánoce 2026', emoji: '🎄' },
+      { id: 'bday', name: 'Narozeniny',  emoji: '🎂' },
+      { id: 'any',  name: 'Kdykoliv',    emoji: '✨' },
+    ],
+    items: [
+      it('lucie','xmas','Ručně točený keramický hrnek',450,2,'Ideálně v pastelové barvě','https://example.com', { by:'mama', anon:false, bought:false }),
+      it('lucie','xmas','Kniha od oblíbené autorky',399,3),
+      it('lucie','bday','Lekce keramiky pro dva',1800,3,'Kdekoliv v Praze'),
+      it('lucie','any','Lněné povlečení 140×200',2200,1,'Šalvějově zelené'),
+      it('mama','xmas','Zahradnické rukavice',350,2,'Velikost M'),
+      it('mama','xmas','Poukaz do lázní',3000,3,'','', { by:'ondra', anon:true, bought:false }),
+      it('mama','xmas','Sypaný čaj Darjeeling',290,1),
+      it('tata','xmas','Čelovka na běhání',890,2,'','', { by:'mama', anon:false, bought:true }),
+      it('tata','bday','Vinylová deska',790,3,'Něco z 60. let'),
+      it('ondra','xmas','Desková hra pro dva',990,3,'','', { by:'lucie', anon:true, bought:false }),
+      it('ondra','xmas','Mikina s kapucí',1200,2,'Velikost L, tmavě modrá'),
+      it('babi','xmas','Fotokalendář s vnoučaty',600,3,'Fotky dodá Lucie'),
+      it('babi','xmas','Nový kávovar',4500,3,'Ten starý už dosloužil','', { by:'mama', anon:false, bought:false, group:['mama','tata'] }),
+    ],
+  };
+}
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+
+let S = load() || seed();
+let view = { person: S.me, occ: 'all' };
+
+const member = id => S.members.find(m => m.id === id);
+const avatar = (m, cls = '') => `<span class="av ${cls}" style="background:var(--${m.color})">${esc(m.name[0])}</span>`;
+const inOcc = i => view.occ === 'all' || i.occ === view.occ;
+const prio = n => `<span class="prio" title="${PRIO[n-1]}">${'♥'.repeat(n)}${'♡'.repeat(3-n)}</span>`;
+// am I buying this (alone, or as part of a group)?
+const involved = c => !!c && (c.group ? c.group.includes(S.me) : c.by === S.me);
+// my share of the price
+const share = i => i.claim?.group ? Math.ceil((+i.price || 0) / i.claim.group.length) : (+i.price || 0);
+const names = ids => ids.map(id => esc(member(id)?.name || '?')).join(', ');
+
+function render() {
+  document.body.classList.toggle('logged-out', !S.me);
+  if (!S.me) { renderLogin(); save(); return; }
+  const me = member(S.me);
+  $('#who').innerHTML = `<button class="profile-btn" data-a="profile" title="Můj profil">${avatar(me)}<span>${esc(me.name)}</span></button><button class="ghost sm" data-a="logout">Odhlásit</button>`;
+  renderPeople(); renderHead(); renderOcc(); renderContent(); save();
+}
+
+let loginPick = null;
+function renderLogin() {
+  $('#login').innerHTML = `<form class="login-box" id="loginForm">
+    <div class="logo" style="justify-content:center"><div class="logo-mark">🎁</div>Dárečky</div>
+    <p class="muted" style="text-align:center">Rodinný seznam přání</p>
+    <fieldset><legend>Kdo jsi?</legend>
+      <div class="login-people">${S.members.map(m => `<label class="choice login-person"><input type="radio" name="who" value="${m.id}" ${loginPick === m.id ? 'checked' : ''} required>${avatar(m)}<span>${esc(m.name)}</span></label>`).join('')}</div>
+    </fieldset>
+    <label>Heslo<input name="pw" type="password" required autocomplete="current-password"></label>
+    <button class="primary" style="width:100%;padding:12px">Přihlásit se</button>
+    <p class="muted" style="text-align:center;font-size:12.5px">Prototyp: funguje jakékoliv heslo.</p>
+  </form>`;
+  $('#loginForm').onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    S.me = fd.get('who'); view.person = S.me; view.occ = 'all'; render();
+    if (member(S.me).tempPw) forcePassword();
+  };
+  $('#loginForm').onchange = e => { if (e.target.name === 'who') loginPick = e.target.value; };
+}
+
+function renderPeople() {
+  const me = member(S.me);
+  const others = S.members.filter(m => m.id !== S.me);
+  const free = id => S.items.filter(i => i.owner === id && !i.claim).length;
+  const mine = S.items.filter(i => involved(i.claim)).length;
+  const btn = (id, label, av, count) =>
+    `<button class="person ${view.person === id ? 'active' : ''}" data-a="person" data-id="${id}">${av}<span class="name">${label}</span>${count !== '' ? `<span class="count">${count}</span>` : ''}</button>`;
+  $('#people').innerHTML =
+    `<div class="group-label">Já</div>` +
+    btn(S.me, 'Můj seznam', avatar(me), S.items.filter(i => i.owner === S.me).length) +
+    btn('purchases', 'Co kupuju', `<span class="av" style="background:var(--butter)">🛍</span>`, mine || '') +
+    `<div class="group-label">Rodina</div>` +
+    others.map(m => btn(m.id, esc(m.name), avatar(m), free(m.id) ? `${free(m.id)} volné` : '')).join('') +
+    `<button class="person" data-a="add-member"><span class="av" style="background:#F4EFE9">+</span><span class="name" style="color:var(--muted)">Přidat člena</span></button>`;
+}
+
+function renderHead() {
+  let h;
+  if (view.person === 'purchases') {
+    h = `<div class="head"><div class="head-l"><span class="av lg" style="background:var(--butter)">🛍</span><div><h1>Co kupuju</h1><div class="sub">Dárky, které jsi zabral/a pro ostatní</div></div></div></div>`;
+  } else if (view.person === S.me) {
+    h = `<div class="head"><div class="head-l">${avatar(member(S.me), 'lg')}<div><h1>Můj seznam přání</h1><div class="sub">Co by ti udělalo radost</div></div></div>
+         <button class="primary" data-a="new">+ Přidat přání</button></div>`;
+  } else {
+    const m = member(view.person);
+    h = `<div class="head"><div class="head-l">${avatar(m, 'lg')}<div><h1>${esc(m.name)} si přeje</h1><div class="sub">Vyber, co koupíš — ostatní uvidí, že je to zabrané</div></div></div></div>`;
+  }
+  $('#mainHead').innerHTML = h;
+}
+
+function renderOcc() {
+  $('#occ').innerHTML =
+    `<button class="chip ${view.occ === 'all' ? 'active' : ''}" data-a="occ" data-id="all">Vše</button>` +
+    S.occasions.map(o => `<button class="chip ${view.occ === o.id ? 'active' : ''}" data-a="occ" data-id="${o.id}">${o.emoji} ${esc(o.name)}</button>`).join('') +
+    `<button class="chip add" data-a="new-occ">+ Příležitost</button>`;
+}
+
+function card(i, opts = {}) {
+  const mine = i.owner === S.me, c = i.claim, byMe = involved(c);
+  const occ = S.occasions.find(o => o.id === i.occ);
+  const url = safeUrl(i.url);
+  let status = '', actions = '';
+  if (mine) {
+    actions = `<button class="ghost sm" data-a="edit" data-id="${i.id}">Upravit</button><button class="ghost sm" data-a="del" data-id="${i.id}">Smazat</button>`;
+  } else if (!c) {
+    actions = `<button class="soft sm" data-a="claim" data-id="${i.id}">Koupím to</button>`;
+  } else if (c.group && byMe) {
+    const others = c.group.filter(x => x !== S.me);
+    status = `<div class="status me">${c.bought ? '✓ Koupeno' : '🤝 Skládáš se'}${others.length ? ` s: ${names(others)}` : ' · zatím jen ty, ostatní se můžou přidat'}${i.price ? ` · tvůj podíl cca ${fmt(share(i))}` : ''}</div>
+              <div class="group-note">Kupuje a peníze vybírá: <b>${c.by === S.me ? 'ty' : esc(member(c.by)?.name)}</b></div>`;
+    actions = (c.bought || c.by !== S.me ? '' : `<button class="ghost sm" data-a="bought" data-id="${i.id}">Mám koupeno</button>`) +
+              `<button class="ghost sm" data-a="leave" data-id="${i.id}">Odejít</button>`;
+  } else if (c.group && !c.bought) {
+    status = `<div class="status group">🤝 Skládají se: ${names(c.group)} — můžeš se přidat${i.price ? ` (podíl by byl cca ${fmt(Math.ceil(i.price / (c.group.length + 1)))})` : ''}</div>`;
+    actions = `<button class="soft sm" data-a="join" data-id="${i.id}">Přidám se</button>`;
+  } else if (c.group) {
+    status = `<div class="status taken">🔒 Koupeno společně (${names(c.group)}) — pro ostatní už není k dispozici</div>`;
+  } else if (byMe) {
+    status = `<div class="status me">${c.bought ? '✓ Koupeno' : '🎁 Kupuješ ty'} · ${c.anon ? 'anonymně' : 'pod svým jménem'}</div>`;
+    actions = (c.bought ? '' : `<button class="ghost sm" data-a="bought" data-id="${i.id}">Mám koupeno</button>`) +
+              `<button class="ghost sm" data-a="unclaim" data-id="${i.id}">Uvolnit</button>`;
+  } else {
+    status = `<div class="status taken">🔒 ${c.anon ? 'Tento dárek už někdo kupuje' : `Kupuje ${esc(member(c.by)?.name || 'někdo')}`} — pro ostatní už není k dispozici</div>`;
+  }
+  const taken = c && !mine && !byMe && !(c.group && !c.bought);
+  return `<article class="card ${taken ? 'taken' : ''}">
+    <div class="card-main">
+      <div class="card-top"><h3>${esc(i.title)}</h3>${prio(i.prio)}</div>
+      ${i.note ? `<p class="note">${esc(i.note)}</p>` : ''}
+      <div class="meta">
+        ${opts.hideOcc || !occ ? '' : `<span class="tag">${occ.emoji} ${esc(occ.name)}</span>`}
+        ${i.price ? `<span class="price">${fmt(i.price)}</span>` : ''}
+        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Odkaz ↗</a>` : ''}
+      </div>
+      ${status}
+    </div>
+    <div class="card-actions">${actions}</div>
+  </article>`;
+}
+
+function renderContent() {
+  const el = $('#content');
+  if (view.person === 'purchases') {
+    const mine = S.items.filter(i => involved(i.claim) && inOcc(i));
+    if (!mine.length) { el.innerHTML = empty('🛍', 'Zatím nic nekupuješ.', 'Podívej se do seznamů ostatních vlevo.'); return; }
+    const total = mine.reduce((s, i) => s + share(i), 0);
+    const owners = [...new Set(mine.map(i => i.owner))];
+    el.innerHTML = owners.map(o => {
+      const m = member(o);
+      return `<section class="group"><div class="group-h">${avatar(m)}<h2>${esc(m.name)}</h2></div>
+        <div class="list">${mine.filter(i => i.owner === o).map(i => card(i)).join('')}</div></section>`;
+    }).join('') + `<div class="total">Celkem za tebe: <b>${fmt(total)}</b> <span class="muted">(u společných dárků jen tvůj podíl)</span></div>`;
+    return;
+  }
+  const items = S.items.filter(i => i.owner === view.person && inOcc(i));
+  const isMe = view.person === S.me;
+  // free items first, then by priority
+  items.sort((a, b) => (!!a.claim - !!b.claim) * (isMe ? 0 : 1) || b.prio - a.prio);
+  const hint = isMe ? `<div class="hint">🤫 <span>U svých přání neuvidíš, jestli je někdo kupuje — ať zůstane překvapení.</span></div>` : '';
+  el.innerHTML = hint + (items.length
+    ? `<div class="list">${items.map(i => card(i, { hideOcc: view.occ !== 'all' })).join('')}</div>`
+    : isMe ? empty('✨', 'Tady je zatím prázdno.', 'Přidej první přání tlačítkem nahoře.')
+           : empty('🌙', `${esc(member(view.person).name)} tu zatím nic nemá.`, ''));
+}
+const empty = (icon, a, b) => `<div class="empty"><div class="big">${icon}</div><div>${a}</div>${b ? `<div class="muted">${b}</div>` : ''}</div>`;
+
+/* ---------- dialogs ---------- */
+function dlg(body, label, onOk, { cancel = 'Zrušit' } = {}) {
+  const d = $('#dlg');
+  d.innerHTML = `<form>${body}<p class="form-err" hidden></p><div class="dlg-actions">${cancel ? `<button type="button" class="ghost" data-close>${cancel}</button>` : ''}<button class="primary">${label}</button></div></form>`;
+  const f = d.querySelector('form'), err = f.querySelector('.form-err');
+  f.onsubmit = e => {
+    e.preventDefault();
+    const msg = onOk(new FormData(f));
+    if (typeof msg === 'string') { err.textContent = msg; err.hidden = false; return; }   // validation error: stay open
+    d.close(); render();
+  };
+  d.querySelector('[data-close]')?.addEventListener('click', () => d.close());
+  d.oncancel = e => { if (!cancel) e.preventDefault(); };   // Esc can't skip a forced dialog
+  d.showModal();
+}
+
+function toast(text) {
+  const t = $('#toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+const PW_FIELDS = `
+    <label>Nové heslo <input name="pw1" type="password" required minlength="6" autocomplete="new-password"></label>
+    <label>Nové heslo ještě jednou <input name="pw2" type="password" required minlength="6" autocomplete="new-password"></label>
+    <p class="muted" style="font-size:13px">Aspoň 6 znaků. Heslo znáš jen ty — ani správce ho neuvidí.</p>`;
+const pwCheck = fd => fd.get('pw1') !== fd.get('pw2') ? 'Hesla se neshodují.' : null;
+
+function openProfile() {
+  const me = member(S.me);
+  dlg(`<div class="head-l">${avatar(me, 'lg')}<div><h2>${esc(me.name)}</h2><div class="muted">Můj profil</div></div></div>
+    <h3 style="font-size:16px;margin-top:6px">Změnit heslo</h3>
+    <label>Současné heslo <input name="old" type="password" required autocomplete="current-password"></label>
+    ${PW_FIELDS}`,
+    'Uložit heslo',
+    fd => { const e = pwCheck(fd); if (e) return e; toast('Heslo bylo změněno ✓'); });
+}
+
+function forcePassword() {
+  const me = member(S.me);
+  dlg(`<h2>Vítej, ${esc(me.name)}! 👋</h2>
+    <p class="muted">Přihlásil/a ses dočasným heslem, které ti někdo předal. Nastav si teď vlastní, ať ho víš jen ty.</p>
+    ${PW_FIELDS}`,
+    'Nastavit heslo',
+    fd => { const e = pwCheck(fd); if (e) return e; me.tempPw = false; toast('Heslo nastaveno ✓'); },
+    { cancel: null });
+}
+
+function openItem(id) {
+  const i = id ? S.items.find(x => x.id === id)
+               : { title: '', url: '', price: '', prio: 2, note: '', occ: view.occ !== 'all' ? view.occ : S.occasions[0].id };
+  dlg(`<h2>${id ? 'Upravit přání' : 'Nové přání'}</h2>
+    <label>Co si přeješ<input name="title" required value="${esc(i.title)}" placeholder="např. Teplé ponožky"></label>
+    <label><span>Odkaz <span class="opt">· nepovinné</span></span><input name="url" type="url" value="${esc(i.url)}" placeholder="https://"></label>
+    <div class="row">
+      <label><span>Cena <span class="opt">· Kč, cca</span></span><input name="price" type="number" min="0" step="1" value="${esc(i.price)}"></label>
+      <label>Příležitost<select name="occ">${S.occasions.map(o => `<option value="${o.id}" ${o.id === i.occ ? 'selected' : ''}>${o.emoji} ${esc(o.name)}</option>`).join('')}</select></label>
+    </div>
+    <fieldset class="prio-pick"><legend>Jak moc to chceš</legend>
+      ${[1,2,3].map(n => `<label class="choice"><input type="radio" name="prio" value="${n}" ${+i.prio === n ? 'checked' : ''}>${prio(n)}<small>${PRIO[n-1]}</small></label>`).join('')}
+    </fieldset>
+    <label><span>Poznámka <span class="opt">· velikost, barva…</span></span><textarea name="note" rows="2">${esc(i.note)}</textarea></label>`,
+    id ? 'Uložit' : 'Přidat',
+    fd => {
+      const data = { title: fd.get('title').trim(), url: fd.get('url').trim(), price: fd.get('price') ? +fd.get('price') : '',
+                     occ: fd.get('occ'), prio: +fd.get('prio'), note: fd.get('note').trim() };
+      if (id) Object.assign(i, data);
+      else S.items.push({ id: uid(), owner: S.me, claim: null, created: Date.now(), ...data });
+    });
+}
+
+function openClaim(id) {
+  const i = S.items.find(x => x.id === id), owner = member(i.owner), me = member(S.me);
+  dlg(`<h2>Koupíš „${esc(i.title)}“?</h2>
+    <p class="muted">Ostatní uvidí, že je dárek zabraný, aby ho nikdo nekoupil podruhé. ${esc(owner.name)} nic neuvidí.</p>
+    <fieldset><legend>Jak to koupíš</legend>
+      <label class="choice"><input type="radio" name="mode" value="named" checked><span><b>Sám/sama, pod svým jménem</b><small>Ostatní uvidí: „Kupuje ${esc(me.name)}“.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="anon"><span><b>Sám/sama, anonymně</b><small>Ostatní uvidí jen: „Tento dárek už někdo kupuje“.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="group"><span><b>Chci se složit s ostatními</b><small>Dárek zůstane otevřený, ostatní se můžou přidat a cena se rozpočítá. Ty ho pak koupíš a vybereš peníze.</small></span></label>
+    </fieldset>`,
+    'Potvrdit',
+    fd => {
+      const mode = fd.get('mode');
+      i.claim = mode === 'group' ? { by: S.me, anon: false, bought: false, group: [S.me] }
+                                 : { by: S.me, anon: mode === 'anon', bought: false };
+    });
+}
+
+function openOccasion() {
+  const emojis = ['🎄','🎂','✨','💍','🎓','🐣','💐','🏡'];
+  dlg(`<h2>Nová příležitost</h2>
+    <label>Název<input name="name" required placeholder="např. Narozeniny Ondry 2027"></label>
+    <fieldset><legend>Ikonka</legend><div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${emojis.map((e, k) => `<label class="choice" style="padding:8px 10px"><input type="radio" name="emoji" value="${e}" ${k === 0 ? 'checked' : ''}>${e}</label>`).join('')}
+    </div></fieldset>`,
+    'Vytvořit',
+    fd => { const o = { id: uid(), name: fd.get('name').trim(), emoji: fd.get('emoji') }; S.occasions.push(o); view.occ = o.id; });
+}
+
+function openMember() {
+  dlg(`<h2>Přidat člena rodiny</h2>
+    <label>Jméno<input name="name" required placeholder="např. Teta Jana"></label>
+    <label><span>Úvodní heslo <span class="opt">· dočasné</span></span><input name="tmp" type="text" required minlength="6" autocomplete="off"></label>
+    <p class="muted" style="font-size:13px">Heslo předej osobně. Při prvním přihlášení si ho člen musí změnit na vlastní, takže ho pak už znát nebudeš.</p>`,
+    'Přidat',
+    fd => { S.members.push({ id: uid(), name: fd.get('name').trim(), color: COLORS[S.members.length % COLORS.length], tempPw: true });
+            toast('Člen přidán. Předej mu úvodní heslo — při prvním přihlášení si nastaví vlastní.'); });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = b.dataset.id, item = id && S.items.find(x => x.id === id);
+  switch (b.dataset.a) {
+    case 'person': view.person = id; break;
+    case 'occ': view.occ = id; break;
+    case 'new': return openItem();
+    case 'edit': return openItem(id);
+    case 'claim': return openClaim(id);
+    case 'new-occ': return openOccasion();
+    case 'add-member': return openMember();
+    case 'del': if (!confirm(`Smazat „${item.title}“?`)) return; S.items = S.items.filter(x => x.id !== id); break;
+    case 'unclaim': item.claim = null; break;
+    case 'bought': item.claim.bought = true; break;
+    case 'join': item.claim.group.push(S.me); break;
+    case 'leave': {
+      const c = item.claim;
+      c.group = c.group.filter(x => x !== S.me);
+      if (!c.group.length) item.claim = null;
+      else if (c.by === S.me) c.by = c.group[0];   // someone else takes over buying
+      break;
+    }
+    case 'profile': return openProfile();
+    case 'logout': S.me = null; loginPick = null; break;
+  }
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
