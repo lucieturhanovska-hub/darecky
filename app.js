@@ -26,6 +26,8 @@ const share = i => {
   const c = claimOf(i), p = +i.price || 0;
   return c?.is_group ? Math.ceil(p / Math.max(1, c.participants.length)) : p;
 };
+// escape a name and allow line breaks after & / + (e.g. "Ondra&Natalka")
+const breakable = n => esc(n).replace(/(&amp;|\/|\+)/g, '$1<wbr>');
 const names = ids => ids.map(id => esc(member(id)?.name || '?')).join(', ');
 
 /* ---------- data ---------- */
@@ -103,7 +105,7 @@ function render() {
 let loginPick = null;
 function renderLogin() {
   const people = S.loginNames.length
-    ? S.loginNames.map(m => `<label class="choice login-person"><input type="radio" name="who" value="${esc(m.username)}" ${loginPick === m.username ? 'checked' : ''} required>${avatar(m)}<span>${esc(m.name)}</span></label>`).join('')
+    ? S.loginNames.map(m => `<label class="choice login-person"><input type="radio" name="who" value="${esc(m.username)}" ${loginPick === m.username ? 'checked' : ''} required>${avatar(m)}<span class="lp-name">${breakable(m.name)}</span></label>`).join('')
     : `<p class="muted">Zatím tu nikdo není.</p>`;
   $('#login').innerHTML = `<form class="login-box" id="loginForm">
     <div class="logo" style="justify-content:center"><div class="logo-mark">🎁</div>Dárečky</div>
@@ -139,7 +141,7 @@ function renderPeople() {
     btn(me.id, 'Můj seznam', avatar(me), S.items.filter(i => i.owner_id === me.id).length) +
     btn('purchases', 'Co kupuju', `<span class="av" style="background:var(--butter)">🛍</span>`, mine || '') +
     `<div class="group-label">Rodina</div>` +
-    others.map(m => btn(m.id, esc(m.name), avatar(m), free(m.id) ? `${free(m.id)} volné` : '')).join('') +
+    others.map(m => btn(m.id, breakable(m.name), avatar(m), free(m.id) ? `${free(m.id)} volné` : '')).join('') +
     (me.is_admin ? `<button class="person" data-a="add-member"><span class="av" style="background:#F4EFE9">+</span><span class="name" style="color:var(--muted)">Přidat člena</span></button>` : '');
 }
 
